@@ -1,0 +1,60 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<meta name="theme-color" content="#0d1117">
+<title>Kalkan Hattı</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;600;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="style.css">
+<script type="importmap">{ "imports": { "three": "./vendor/three.module.min.js", "three/addons/": "./vendor/addons/" } }</script>
+</head>
+<body>
+<canvas id="c"></canvas>
+<canvas id="ovl"></canvas>
+<div id="loading"><div class="bx"><h1 style="margin:0;font-size:44px">Kalkan Hattı</h1><div id="loadTxt" style="color:#a9b0bb">Yükleniyor</div><div class="bar"><i id="loadBar"></i></div></div></div>
+
+<div id="hud" hidden>
+  <div class="top">
+    <button class="ib" id="bPause" aria-label="Duraklat">II</button>
+    <div class="chip meter" id="mTension"><span class="lbl" data-t="tension"></span><div class="bar"><i></i></div><b>0%</b><small id="tWhy" hidden></small></div>
+    <div class="chip meter" id="mMorale"><span class="lbl" data-t="morale"></span><div class="bar"><i></i></div><b>70%</b></div>
+    <div class="chip meter red" id="mBreach"><span class="lbl" data-t="breach"></span><div class="bar"><i></i></div><b>0</b></div>
+    <div class="chip" id="mission"><span id="mText"></span><b id="mTime"></b></div>
+    <div class="chip" id="wind"><svg viewBox="0 0 24 24"><path d="M12 2l6 10h-4v10h-4V12H6z" fill="#cfe3ff"/></svg></div>
+    <div class="chip" id="money"><b id="moneyN">0</b></div>
+    <button class="ib" id="bMic" hidden aria-label="Mikrofon"><svg viewBox="0 0 24 24" width="22" height="22" fill="#fff"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M6 11a6 6 0 0012 0M12 17v4M8 21h8" stroke="#fff" stroke-width="2" fill="none"/></svg></button>
+  </div>
+  <div id="opBox" hidden><span></span><div class="bar"><i></i></div></div>
+  <button id="ambBtn" hidden></button>
+  <div id="micTxt" hidden></div>
+  <div id="radio"></div>
+  <div id="markers"></div>
+  <div id="joy"><div class="base"></div><div class="knob"></div></div>
+  <canvas id="mini" width="220" height="220"></canvas>
+  <button class="ib" id="bCam" hidden></button>
+  <div id="ctl"></div>
+  <div id="selBar" hidden></div>
+  <div id="ctlHint" hidden></div>
+  <div id="roePanel" hidden></div>
+  <div id="unitPanel" hidden></div>
+  <div id="squadBar"></div>
+  <div id="tools"></div>
+  <div id="cmds"></div>
+  <div id="formPanel" hidden></div>
+  <div id="targetBar" hidden><span></span><button id="tCancel"></button></div>
+  <div id="picker" hidden><b></b><button data-n="1">1</button><button data-n="2">2</button><button data-n="4">4</button></div>
+  <div id="tpauseOverlay" hidden><span></span></div>
+</div>
+
+<div id="screens"></div>
+<div id="rotateHint">Telefonu yan çevir<br><small style="color:#a9b0bb">Rotate your phone</small></div>
+<div id="err"></div>
+<script>
+  window.addEventListener('error', e => { document.getElementById('err').textContent += (e.message || e) + ' @' + (e.filename || '').split('/').pop() + ':' + e.lineno + '\n'; });
+  window.addEventListener('unhandledrejection', e => { document.getElementById('err').textContent += 'P: ' + (e.reason && (e.reason.stack || e.reason.message) || e.reason) + '\n'; });
+</script>
+<script type="module" src="src/main.js"></script>
+</body>
+</html>
