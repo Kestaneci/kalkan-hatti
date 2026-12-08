@@ -1,0 +1,130 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Kalkan Hattı — ses dinleme</title>
+<style>
+  :root { color-scheme: dark; --bg: #14171c; --card: #1d2229; --line: #2b323c; --tx: #e8ebef; --mut: #8a94a3; --acc: #f0b429; --new: #3ecf8e; }
+  * { box-sizing: border-box; }
+  body { margin: 0; font: 15px/1.45 system-ui, "Segoe UI", sans-serif; background: var(--bg); color: var(--tx); }
+  header { position: sticky; top: 0; z-index: 2; background: #101318ee; backdrop-filter: blur(6px); border-bottom: 1px solid var(--line); padding: 12px 18px; }
+  h1 { font-size: 18px; margin: 0 0 8px; }
+  .tabs { display: flex; flex-wrap: wrap; gap: 6px; }
+  .tabs button, .tool { background: var(--card); color: var(--tx); border: 1px solid var(--line); border-radius: 8px; padding: 6px 12px; font: inherit; cursor: pointer; }
+  .tabs button.on { background: var(--acc); color: #111; border-color: var(--acc); font-weight: 600; }
+  .bar { display: flex; gap: 8px; align-items: center; margin-top: 8px; color: var(--mut); font-size: 13px; flex-wrap: wrap; }
+  main { padding: 14px 18px 60px; max-width: 1100px; }
+  h2 { font-size: 15px; color: var(--acc); margin: 22px 0 8px; font-weight: 600; }
+  h2 small { color: var(--mut); font-weight: 400; margin-left: 6px; }
+  .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); gap: 8px; }
+  .it { display: flex; gap: 10px; align-items: center; background: var(--card); border: 1px solid var(--line); border-radius: 10px; padding: 8px 10px; cursor: pointer; }
+  .it:hover { border-color: #46505e; }
+  .it.play { border-color: var(--acc); background: #2a2616; }
+  .pb { flex: none; width: 34px; height: 34px; border-radius: 50%; border: 0; background: var(--acc); color: #111; font-size: 14px; cursor: pointer; }
+  .tx { min-width: 0; }
+  .k { font-size: 12px; color: var(--mut); font-family: ui-monospace, Consolas, monospace; }
+  .s { overflow: hidden; text-overflow: ellipsis; }
+  .nw { font-size: 11px; color: #111; background: var(--new); border-radius: 4px; padding: 0 5px; margin-left: 6px; font-weight: 600; }
+  .empty { color: var(--mut); }
+</style>
+</head>
+<body>
+<header>
+  <h1>🎧 Kalkan Hattı — hazır sesler</h1>
+  <div class="tabs" id="tabs"></div>
+  <div class="bar">
+    <button class="tool" id="all">▶ Bu sayfadakileri sırayla çal</button>
+    <button class="tool" id="stop">■ Durdur</button>
+    <button class="tool" id="reload">↻ Yenile</button>
+    <span id="info"></span>
+  </div>
+</header>
+<main id="main"></main>
+<script>
+const LANGS = { _test: '🔥 DENEME: komutan sesi seç', tr: 'Türkçe', fr: 'Fransızca', it: 'İtalyanca', de: 'Almanca', en: 'İngilizce', es: 'İspanyolca', el: 'Yunanca', amb: 'Gerçek ortam sesleri', 'ev/sarachane2025': 'Saraçhane 2025' };
+const AMB = { crowd_calm: 'Kalabalık uğultusu (sakin)', crowd_angry: 'Öfkeli kalabalık', whistles: 'Islıklar', boo: 'Yuhalama', scream: 'Panik çığlıkları', teargas: 'Gaz fişeği atışı', water_cannon: 'TOMA suyu', roar: 'Ekip bağırışı (hücumda)' };
+const REFN = { A: 'A — Mete Yüzbaşı içtiması (dizi)', B: 'B — Askerde içtima, tekmil (gerçek kayıt)', C: 'C — Sakarya Fırat içtima sahnesi (dizi)', D: 'D — "Komutanın emrini dinleyeceksiniz" (gerçek kayıt)' };
+let TEXT = {}, cur = 'tr', audio = new Audio(), queue = [], MAN = null, BASE = '../assets/audio/';
+const $ = id => document.getElementById(id);
+
+async function loadText() {
+  // internette (GitHub Pages): sesler.json hem dosya listesini hem metinleri taşır
+  try { const r = await fetch('sesler.json?t=' + Date.now()); if (r.ok) { MAN = await r.json(); TEXT = MAN.text || {}; BASE = 'assets/audio/'; return; } } catch (e) {}
+  for (const f of ['voice_lines.json', 'voice_lines5.json', 'voice_vars.json']) {
+    try { const j = await (await fetch(f + '?t=' + Date.now())).json();
+      for (const [l, o] of Object.entries(j)) Object.assign(TEXT[l] = TEXT[l] || {}, o); } catch (e) {}
+  }
+}
+// http.server klasör listesini okur: her zaman diskteki güncel dosyalar
+async function list(dir) {
+  if (MAN) return (MAN.dirs[dir] || []).map(x => x[0]);
+  try {
+    const h = await (await fetch(`../assets/audio/${dir}/?t=${Date.now()}`)).text();
+    return [...h.matchAll(/href="([^"]+\.mp3)"/g)].map(m => decodeURIComponent(m[1])).filter(f => !f.includes('.radio.') && !f.includes('.tmp.'));
+  } catch (e) { return []; }
+}
+function group(f) {
+  const k = f.replace('.mp3', '');
+  if (cur === '_test') { const [r, tag, ...kk] = k.split('_'); return [REFN[r] + (tag === 'kalin' ? ' · KALIN' : ' · normal'), kk.join('_')]; }
+  if (cur === 'amb') return ['Gerçek kayıtlar', k];
+  if (k.startsWith('chant_')) return ['Tezahürat / slogan (gerçek kayıt veya kalabalık)', k];
+  if (k === 'announce' || k === 'c_ambGo') return ['Megafon', k];
+  if (k.startsWith('c_')) return ['Telsiz anonsları', k];
+  return ['Komutlar (bağırarak, varyantlarıyla)', k];
+}
+function label(k) {
+  if (cur === 'amb') return AMB[k] || k;
+  if (k.startsWith('chant_')) return 'Gerçek eylem kaydı ' + k.slice(6);
+  const t = (TEXT[cur === '_test' ? 'tr' : cur] || {})[k];
+  return Array.isArray(t) ? t.join(' ') : (t || '');
+}
+async function show() {
+  $('tabs').querySelectorAll('button').forEach(b => b.classList.toggle('on', b.dataset.l === cur));
+  $('main').innerHTML = '<p class="empty">yükleniyor…</p>';
+  const files = (await list(cur)).sort((a, b) => a.localeCompare(b, 'tr', { numeric: true }));
+  const G = {};
+  for (const f of files) { const [g, k] = group(f); (G[g] = G[g] || []).push([f, k]); }
+  const order = cur === '_test' ? Object.keys(G).sort() : ['Komutlar (bağırarak, varyantlarıyla)', 'Telsiz anonsları', 'Megafon', 'Tezahürat / slogan (gerçek kayıt veya kalabalık)', 'Gerçek kayıtlar'];
+  $('main').innerHTML = files.length ? '' : '<p class="empty">Bu dilde henüz ses yok.</p>';
+  for (const g of order) {
+    if (!G[g]) continue;
+    const sec = document.createElement('section');
+    sec.innerHTML = `<h2>${g}<small>${G[g].length} ses</small></h2><div class="grid"></div>`;
+    for (const [f, k] of G[g]) {
+      const d = document.createElement('div'); d.className = 'it'; d.dataset.src = `${BASE}${cur}/${f}`;
+      d.innerHTML = `<button class="pb">▶</button><div class="tx"><div class="s">${label(k) || k}</div><div class="k">${k}<span class="nwh"></span></div></div>`;
+      d.onclick = () => { queue = []; play(d); };
+      sec.querySelector('.grid').appendChild(d);
+      // son 3 saatte değişen dosyaya "yeni" etiketi
+      if (MAN) { const m = (MAN.dirs[cur] || []).find(x => x[0] === f); if (m && Date.now() - m[1] < 24 * 3600e3) d.querySelector('.nwh').innerHTML = '<span class="nw">yeni</span>'; }
+      else fetch(d.dataset.src, { method: 'HEAD' }).then(r => { const t = Date.parse(r.headers.get('Last-Modified')); if (Date.now() - t < 3 * 3600e3) d.querySelector('.nwh').innerHTML = '<span class="nw">yeni</span>'; }).catch(() => {});
+    }
+    $('main').appendChild(sec);
+  }
+  $('info').textContent = `${files.length} ses`;
+}
+function play(d) {
+  document.querySelectorAll('.it.play').forEach(e => { e.classList.remove('play'); e.querySelector('.pb').textContent = '▶'; });
+  audio.src = d.dataset.src + (MAN ? '' : '?t=' + Date.now()); audio.play().catch(() => {});
+  d.classList.add('play'); d.querySelector('.pb').textContent = '❚❚';
+  d.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
+}
+audio.onended = () => {
+  document.querySelectorAll('.it.play').forEach(e => { e.classList.remove('play'); e.querySelector('.pb').textContent = '▶'; });
+  if (queue.length) setTimeout(() => play(queue.shift()), 350);
+};
+$('all').onclick = () => { queue = [...document.querySelectorAll('.it')]; if (queue.length) play(queue.shift()); };
+$('stop').onclick = () => { queue = []; audio.pause(); audio.onended(); };
+$('reload').onclick = show;
+function tabs() {
+ for (const [l, n] of Object.entries(LANGS)) {
+  if (MAN && !MAN.dirs[l]) continue;
+  const b = document.createElement('button'); b.textContent = n; b.dataset.l = l;
+  b.onclick = () => { cur = l; show(); }; $('tabs').appendChild(b);
+ }
+}
+loadText().then(() => { tabs(); show(); });
+</script>
+</body>
+</html>
