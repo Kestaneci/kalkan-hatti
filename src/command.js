@@ -57,6 +57,7 @@ export function initCommand(api) {
       sb.hidden = false;
       sb.innerHTML = `<b>${t('toma')}</b>` + [['t_follow', 'follow', 'follow'], ['t_goto', 'goto', 'goto'], ['t_straight', 'straight', 'straight'], ['t_side', 'side', 'side'], ['t_auto', 'auto', 'auto'], ['t_water', 'water', 'water']]
         .map(([l, ic, k]) => `<button class="kb ${(k === T.mode || (k === 'water' && app.armed === 'water')) ? 'on' : ''}" data-t="${k}">${ICON[ic]}<small>${t(l)}</small></button>`).join('') +
+        `<button class="kb ${T.siren === 'on' ? 'on' : ''}" data-t="siren"><span style="font-size:20px;line-height:1">🚨</span><small>${t('t_siren_' + (T.siren || 'auto'))}</small></button>` +
         `<button class="kb" data-t="close">${ICON.x}<small>${t('c_close')}</small></button>`;
     } else if (app.sel.size) {
       sb.hidden = false;
@@ -112,6 +113,7 @@ export function initCommand(api) {
       if (k === 'close') { clearSel(); app.ctl = null; }
       else if (k === 'water') api.tool('water');
       else if (k === 'goto') { app.ctl = 'tomaGoto'; hint(); }
+      else if (k === 'siren') { sim.tomaSiren(); radio(t('t_siren_' + sim.toma.siren), 'good'); }
       else said(sim.tomaOrder(k));
     } else if (b.dataset.s === 'close') { clearSel(); app.ctl = null; app.routePts = []; }
     else if (b.dataset.s === 'guard') { said(sim.guardZone([...app.sel])); }

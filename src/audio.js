@@ -50,7 +50,7 @@ export class Audio {
       case 'baton': this.tone(110, 0.45, 0.12, 'sine', 0, -40); this.noiseHit(400, 1, 0.3, 0.08); break;
       case 'swing': this.noiseHit(1200, 0.7, 0.15, 0.18, 'bandpass'); break;
       case 'bang': for (let i = 0; i < 6; i++) { this.noiseHit(320, 2, 0.6, 0.12, 'bandpass', i * 0.28); this.tone(90, 0.35, 0.12, 'sine', i * 0.28); } break;
-      case 'charge': for (let i = 0; i < 8; i++) this.noiseHit(180, 1, 0.25, 0.07, 'lowpass', i * 0.11); if (Math.random() < 0.7) this.oneShot('scream', 0.4, 0.4); break;
+      case 'charge': for (let i = 0; i < 8; i++) this.noiseHit(180, 1, 0.25, 0.07, 'lowpass', i * 0.11); this.oneShot('roar', 0.7, 0.45); if (Math.random() < 0.5) this.oneShot('scream', 0.35, 0.6); break;
       case 'launch': this.tone(160, 0.5, 0.15, 'sine', 0, -80); this.noiseHit(900, 1, 0.35, 0.12); this.oneShot('teargas', 0.55); break;
       case 'gasPop': this.noiseHit(600, 0.8, 0.4, 0.1); this.noiseHit(4000, 0.5, 0.12, 1.4, 'highpass', 0.05); if (Math.random() < 0.55) this.oneShot('scream', 0.35, 0.5 + Math.random() * 0.6); break;
       case 'shot': this.noiseHit(3000, 0.6, 0.6, 0.06, 'highpass'); this.tone(220, 0.3, 0.08, 'square', 0, -120); break;
@@ -84,6 +84,16 @@ export class Audio {
     this.chantT = 0;
     this.loadReal();
   }
+  async loadSiren(country) {
+    if (this.sirenFor === country || !this.real) return;
+    this.sirenFor = country;
+    if (this.real.siren) { this.real.siren.src.stop(); this.real.siren = null; }
+    const b = await this.loadVoice('amb', 'siren_' + country); if (!b || this.sirenFor !== country) return;
+    const s = this.ctx.createBufferSource(); s.buffer = b; s.loop = true;
+    const g = this.ctx.createGain(); g.gain.value = 0; g.src = s;
+    s.connect(g); g.connect(this.master); s.start(0, Math.random() * b.duration);
+    this.real.siren = g;
+  }
   // gerçek kayıt katmanı (assets/audio/amb): kalabalık uğultusu, öfkeli kalabalık, ıslıklar, TOMA suyu döngüleri
   async loadReal() {
     if (this.real) return;
@@ -95,7 +105,7 @@ export class Audio {
       s.connect(g); g.connect(this.master); s.start(0, Math.random() * b.duration);
       this.real[k] = g;
     }
-    for (const k of ['boo', 'scream', 'teargas']) this.loadVoice('amb', k);
+    for (const k of ['boo', 'scream', 'teargas', 'roar']) this.loadVoice('amb', k);
   }
   // tek seferlik gerçek ses (yuhalama, çığlık, gaz atışı); her seferinde biraz farklı perde
   async oneShot(k, vol = 0.5, delay = 0) {
@@ -122,6 +132,9 @@ export class Audio {
     setR('crowd_angry', 0.7 * cr * Math.min(1, Math.max(0, (a.tension - 15) / 70)));
     setR('whistles', a.tension > 40 ? 0.35 * cr * Math.min(1, (a.tension - 40) / 50) : 0);
     setR('water_cannon', a.water ? 0.6 : 0);
+    // TOMA sireni: ülkenin gerçek polis sireni kaydı (assets/audio/amb/siren_<ülke>.mp3)
+    this.loadSiren(a.country || 'tr');
+    if (R.siren) R.siren.gain.value += ((a.tomaSiren ? 0.3 : 0) - R.siren.gain.value) * (a.tomaSiren ? 0.05 : 0.02);
     set('rain', a.rain ? 0.08 : 0);
     // tezahürat ritmi (tansiyon yüksekken: tak tak, tak tak tak)
     if (a.tension > 35 && a.crowd > 30) {
@@ -142,6 +155,17 @@ export class Audio {
   }
   siren(country) {
     const c = this.ctx, t = c.currentTime, dur = 5 + Math.random() * 3;
+    // gerçek kayıt varsa: uzaktan geçen siren (kısık, boğuk, sağa-sola)
+    const rb = this.buf['amb/siren_' + country];
+    if (rb) {
+      const s = c.createBufferSource(); s.buffer = rb;
+      const f = c.createBiquadFilter(); f.type = 'lowpass'; f.frequency.value = 1800;
+      const g = c.createGain(), pan = c.createStereoPanner ? c.createStereoPanner() : null;
+      s.connect(f); f.connect(g); if (pan) { pan.pan.value = Math.random() * 1.6 - 0.8; g.connect(pan); pan.connect(this.master); } else g.connect(this.master);
+      g.gain.setValueAtTime(0.0001, t); g.gain.linearRampToValueAtTime(0.06, t + dur * 0.45); g.gain.linearRampToValueAtTime(0.0001, t + dur);
+      s.start(t, Math.random() * Math.max(0, rb.duration - dur)); s.stop(t + dur + 0.1);
+      return;
+    }
     const o = c.createOscillator(); o.type = 'triangle';
     const f = c.createBiquadFilter(); f.type = 'lowpass'; f.frequency.value = 1400;
     const g = c.createGain(), pan = c.createStereoPanner ? c.createStereoPanner() : null;
@@ -156,10 +180,14 @@ export class Audio {
   }
   async chant(country, vol) {
     // gerçek olay bölümünde o olayın kendi tezahürat kayıtları (assets/audio/ev/<olay>/chant_N.mp3)
-    const lang = this.chantDir || { gb: 'en', gr: 'el' }[country] || country, n = 1 + Math.floor(Math.random() * 4);
-    if (this.noChant && this.noChant[lang]) return;
+    const lang = this.chantDir || { gb: 'en', gr: 'el' }[country] || country;
+    // eksik kayıt (müzikli olduğu için silinen) atlanır: kalanlardan biri çalınır
+    const miss = (this.chantMiss ||= {})[lang] ||= new Set();
+    const pool = [1, 2, 3, 4].filter(i => !miss.has(i));
+    if (!pool.length) return;
+    const n = pool[Math.floor(Math.random() * pool.length)];
     const b = await this.loadVoice(lang, 'chant_' + n);
-    if (!b) { if (n === 1) (this.noChant ||= {})[lang] = true; return; }
+    if (!b) { miss.add(n); return; }
     const s = this.ctx.createBufferSource(); s.buffer = b;
     const g = this.ctx.createGain(); g.gain.value = vol;
     s.connect(g); g.connect(this.master); s.start();
@@ -179,21 +207,40 @@ export class Audio {
     } catch (e) { this.buf[id] = null; }
     return this.buf[id];
   }
-  preload(lang, keys) { if (!this.ctx) return; for (const k of keys) this.loadVoice(lang, k); }
+  // aynı komutun farklı söylenişleri (charge, charge_2, charge_3 …): assets/audio/voices.json kaç tane olduğunu söyler
+  async variants() {
+    if (!this.varP) this.varP = fetch('assets/audio/voices.json').then(r => r.ok ? r.json() : {}).catch(() => ({}));
+    return this.varP;
+  }
+  async pickVariant(lang, key) {
+    const n = ((await this.variants())[lang] || {})[key] || 1;
+    if (n < 2) return key;
+    this.lastVar = this.lastVar || {};
+    let i; do i = 1 + Math.floor(Math.random() * n); while (i === this.lastVar[key]);
+    this.lastVar[key] = i;
+    return i === 1 ? key : `${key}_${i}`;
+  }
+  async preload(lang, keys) {
+    if (!this.ctx) return;
+    const V = (await this.variants())[lang] || {};
+    for (const k of keys) for (let i = 1; i <= (V[k] || 1); i++) this.loadVoice(lang, i === 1 ? k : `${k}_${i}`);
+  }
   async voice(key, prio = false) {
     if (!this.ctx || !this.voiceOn) return;
     const now = this.ctx.currentTime;
     if (!prio && now < this.voiceBusyUntil) return;
     if ((this.lastVoice[key] || 0) > now - 1.2) return;
     this.lastVoice[key] = now;
-    const b = await this.loadVoice(this.lang, key);
+    const b = await this.loadVoice(this.lang, await this.pickVariant(this.lang, key));
     if (!b) return;
     const t = this.ctx.currentTime;
-    this.sfx('beep');
+    // telsiz (c_*) ve megafon (announce) kayıtlarının kendi klik / cızırtısı var: bip yalnızca diğer satırlarda
+    const baked = key.startsWith('c_') || key === 'announce', d = baked ? 0.02 : 0.09;
+    if (!baked) this.sfx('beep');
     const s = this.ctx.createBufferSource(); s.buffer = b;
     const g = this.ctx.createGain(); g.gain.value = 1.3;
     s.connect(g); g.connect(this.master);
-    s.start(t + 0.09);
-    this.voiceBusyUntil = t + 0.09 + b.duration;
+    s.start(t + d);
+    this.voiceBusyUntil = t + d + b.duration;
   }
 }

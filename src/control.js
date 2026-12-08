@@ -184,6 +184,8 @@ export const CONTROL = {
       return 'ok';
     }, kind === 'goto' ? { x, z } : null);
   },
+  // TOMA sireni: oto (giderken / su sıkarken çalar) → hep açık → kapalı
+  tomaSiren() { const t = this.toma; t.siren = { auto: 'on', on: 'off', off: 'auto' }[t.siren || 'auto']; this.emit('sfx', { k: 'beep' }); return 'ok'; },
   // TOMA'yı hedefe sürer (araç gibi: önce döner, sonra ilerler; yakın ve arkadaysa geri geri)
   driveToma(dt) {
     const t = this.toma, s = this.squad, fw = fwdOf(s.yaw);

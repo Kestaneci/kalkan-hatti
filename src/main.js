@@ -1213,7 +1213,8 @@ function frame() {
       cmdUI.drawOverlay(sim);
       if (app.mode === 'play' && !app.tpause) app.rec.tick(dt, sim, { position: camera.position, look: app.camLook || L });
       const crowd = sim.civs.filter(c => c.st <= ST.RED).length;
-      app.audio.ambience(dt, { country: app.origin, crowd, tension: sim.tension, fires: app.fx.fires.length, water: sim.toma.spray, rain: app.fx.rain.visible });
+      app.audio.ambience(dt, { country: app.origin, crowd, tension: sim.tension, fires: app.fx.fires.length, water: sim.toma.spray, rain: app.fx.rain.visible,
+        tomaSiren: sim.toma.off ? 0 : sim.toma.siren === 'on' ? 1 : sim.toma.siren === 'off' ? 0 : (Math.abs(sim.toma.v || 0) > 0.4 || sim.toma.spray ? 1 : 0) });
     } else {
       cmdUI.drawOverlay(null);
       if (V === app.showcase) { const crowd = V.civs.filter(c => c.st <= ST.RED).length; app.audio.ambience(dt, { country: app.origin, crowd: crowd * 0.6, tension: 50, fires: app.fx.fires.length, water: false, rain: false }); }

@@ -100,7 +100,7 @@ const S = {
 Object.assign(S.tr, {
   c_free: 'Serbest', c_form: 'Düzen', c_select: 'Seç', c_line: 'Hat çiz', c_route: 'Rota', c_follow: 'Takip et', c_goto: 'Şuraya geç', c_hold: 'Dur',
   c_rotL: 'Sola', c_rotR: 'Sağa', c_release: 'Düzene kat', c_ok: 'Onayla', c_close: 'Kapat', sel_n: '{n} memur seçili', toma: 'TOMA',
-  t_follow: 'Takip', t_goto: 'Git', t_straight: 'Düz dur', t_side: 'Yan dur', t_auto: 'Kendi sürsün', t_water: 'Su sık',
+  t_follow: 'Takip', t_goto: 'Git', t_straight: 'Düz dur', t_side: 'Yan dur', t_auto: 'Kendi sürsün', t_water: 'Su sık', t_siren_auto: 'Siren: oto', t_siren_on: 'Siren: açık', t_siren_off: 'Siren: kapalı',
   radioDelay: 'Şef uzakta: emir telsizle gecikmeli gidiyor', camFollow: 'Kamerayı şefe döndür',
   h_goto: 'Ekibin geçeceği yere dokun', h_select: 'Parmağını sürükleyip memurları kutuya al', h_line: 'Parmağınla hattın çizgisini çiz',
   h_route: 'Rota noktalarına sırayla dokun, sonra Onayla', h_selMove: 'Gidecekleri yere dokun (farede sağ tık) · hat için Hat çiz', c_pan: 'Kaydır', h_pan: 'Tek parmakla kamerayı kaydır · kapatınca sürükleyerek seçersin', h_box: 'Sürükle: memurları kutuyla seç · iki parmak / sağ tık: kamerayı kaydır',
@@ -110,7 +110,7 @@ Object.assign(S.tr, {
 Object.assign(S.en, {
   c_free: 'Free', c_form: 'Formation', c_select: 'Select', c_line: 'Draw line', c_route: 'Route', c_follow: 'Follow me', c_goto: 'Move there', c_hold: 'Hold',
   c_rotL: 'Left', c_rotR: 'Right', c_release: 'Rejoin', c_ok: 'Confirm', c_close: 'Close', sel_n: '{n} officers selected', toma: 'Water cannon',
-  t_follow: 'Follow', t_goto: 'Go', t_straight: 'Face', t_side: 'Sideways', t_auto: 'Self-drive', t_water: 'Spray',
+  t_follow: 'Follow', t_goto: 'Go', t_straight: 'Face', t_side: 'Sideways', t_auto: 'Self-drive', t_water: 'Spray', t_siren_auto: 'Siren: auto', t_siren_on: 'Siren: on', t_siren_off: 'Siren: off',
   radioDelay: 'Chief is far: order delayed over the radio', camFollow: 'Camera back to chief',
   h_goto: 'Tap where the squad should move', h_select: 'Drag a box around officers', h_line: 'Draw the line with your finger',
   h_route: 'Tap route points in order, then Confirm', h_selMove: 'Tap where they should go (right-click on mouse) · or Draw line', c_pan: 'Pan', h_pan: 'One finger pans the camera · turn off to drag-select', h_box: 'Drag: box-select officers · two fingers / right-drag: pan camera',
